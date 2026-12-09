@@ -29,9 +29,8 @@
 # read-only token; a job that posts a comment from head-produced output
 # checks out nothing.
 #
-# Dependabot PRs are merged by this gate too, never on a model verdict alone:
-# the Dependency Review Agent must approve the head AND the PR title must
-# describe a single-package PATCH bump; anything else is merged by hand.
+# Dependabot PRs are never merged by this gate: every dependency update is
+# reviewed and merged by hand, whatever the Dependency Review Agent decided.
 #
 # Threat model, stated: the gate defends against the CONTENT of one pull
 # request (code an agent was steered into committing). It does not defend
@@ -62,7 +61,7 @@
 # is the fail-closed direction, and such a PR is merged by hand. The token
 # has no
 # administration permission; the gate does not rely on that, it verifies.
-# Dependabot PRs are left to their own gate.
+# Dependabot PRs are never merged by this gate (see above).
 #
 # Whether the security agent is required is derived from facts a PR cannot
 # influence from its branch: the base branch's security-review.yml path filter
@@ -82,7 +81,7 @@
 # as before, with the last error in the log so the line says whether the
 # read was transient or the token cannot see the resource.
 #
-# Gate revision 10.
+# Gate revision 11.
 #
 # Env: GH_TOKEN (PAT with merge rights), PR, REPO, DRY_RUN=1 to print the
 # decision without acting.
@@ -274,29 +273,9 @@ for KIND in code security dependency; do
   fi
 done
 
-# ── Dependabot: the deterministic semver gate lives here now ───────────────
+# ── Dependabot: never merged unattended ─────────────────────────────────────
 if [ "$DEPENDABOT" = "1" ]; then
-  TITLE=$(gh pr view "$PR" --repo "$REPO" --json title --jq .title 2>/dev/null) || { disarm "could not read the PR title"; exit 0; }
-  TIER=unknown
-  # Same rule as dependency-review.yml's classifier: a full X.Y.Z on both sides,
-  # anything else is unknown and merged by hand.
-  # The subject is the title without Dependabot's directory suffix (" in /dir"),
-  # so the guard and the two version extractions read the same string.
-  SUBJECT=$(printf '%s' "$TITLE" | sed -E 's/ in [^ ]+$//')
-  if printf '%s' "$SUBJECT" | grep -qE '(^|: )[Bb]ump [^ ]+ from [0-9]+\.[0-9]+\.[0-9]+ to [0-9]+\.[0-9]+\.[0-9]+$'; then
-    OLD=$(printf '%s' "$SUBJECT" | sed -E 's/.* from ([0-9]+\.[0-9]+\.[0-9]+) to [0-9]+\.[0-9]+\.[0-9]+$/\1/')
-    NEW=$(printf '%s' "$SUBJECT" | sed -E 's/.* to ([0-9]+\.[0-9]+\.[0-9]+)$/\1/')
-    if [ "$(printf '%s' "$OLD" | cut -d. -f1)" != "$(printf '%s' "$NEW" | cut -d. -f1)" ]; then TIER=major
-    elif [ "$(printf '%s' "$OLD" | cut -d. -f2)" != "$(printf '%s' "$NEW" | cut -d. -f2)" ]; then TIER=minor
-    else TIER=patch; fi
-  fi
-  if [ "$TIER" != "patch" ]; then disarm "Dependabot PR is a $(clean "$TIER") bump ($(clean "$TITLE")); only single-package patch bumps merge unattended"; exit 0; fi
-  L=$(latest dependency); STATE=$(clean "$(printf '%s' "$L" | cut -f2)"); SHA=$(clean "$(printf '%s' "$L" | cut -f3)")
-  if [ "$STATE" != "APPROVED" ] || [ "$SHA" != "$HEAD_SHA" ]; then
-    disarm "latest dependency review is '${STATE:-none}' on '${SHA:-none}', head is $HEAD_SHA"; exit 0
-  fi
-  say "Dependabot patch bump approved by the Dependency Review Agent at $HEAD_SHA; merging PR #$PR at that head"
-  merge_now; exit 0
+  disarm "Dependabot PR: every dependency update is reviewed and merged by hand"; exit 0
 fi
 
 # ── is the security agent required? ────────────────────────────────────────
