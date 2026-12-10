@@ -23,7 +23,7 @@ from tests.fake_edge import FakeEdge, allow, deny, held
 
 GATEWAY: dict[str, Any] = {
     "type": "stdio",
-    "command": "mitrity-gateway",
+    "command": "mitrity-edge",
     "args": ["--config", "/etc/mitrity/gateway.yaml"],
 }
 CONTEXT: HookContext = {"signal": None}
