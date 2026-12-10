@@ -33,7 +33,7 @@ respectively.
 
 ## Prerequisite: a co-located edge
 
-The adapter talks to a `mitrity-gateway` (or `mitrity-mcp-sidecar`) running
+The adapter talks to a `mitrity-edge` (or `mitrity-mcp-sidecar`) running
 next to the agent with an `admission` block:
 
 ```yaml
@@ -63,7 +63,7 @@ from mitrity.claude_agent_sdk import governed_options
 options = governed_options(
     gateway={
         "type": "stdio",
-        "command": "mitrity-gateway",
+        "command": "mitrity-edge",
         "args": ["--config", "/etc/mitrity/gateway.yaml"],
     },
     allowed_tools=["Bash", "Read", "Write", "mcp__mitrity"],
