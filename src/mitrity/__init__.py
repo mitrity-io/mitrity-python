@@ -2,7 +2,7 @@
 
 The package connects an agent framework's tool execution to the co-located
 MITRITY edge: built-in tools are admitted through the loopback admission API
-before they run, MCP tools reach the model through the MITRITY gateway, and the
+before they run, MCP tools reach the model through the MITRITY edge, and the
 runtime's governance posture is attested so the control plane can render an
 honest coverage badge.
 
@@ -15,6 +15,6 @@ honest coverage badge.
 Contract: https://mitrity.com/docs/integrations/adapters
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = ["__version__"]

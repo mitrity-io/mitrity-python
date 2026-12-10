@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mitrity"
 dynamic = ["version"]
-description = "MITRITY governance adapter for Python agents: Claude Agent SDK, LangChain, OpenAI Agents SDK and CrewAI integrations for the MITRITY edge (admission API and gateway)."
+description = "MITRITY governance adapter for Python agents: Claude Agent SDK, LangChain, OpenAI Agents SDK and CrewAI integrations for MITRITY Edge (admission API and MCP)."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

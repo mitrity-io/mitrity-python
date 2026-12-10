@@ -18,10 +18,15 @@ from claude_agent_sdk.types import HookContext, HookInput, HookJSONOutput
 
 from mitrity import __version__
 from mitrity.admission import EXEC_CAPABLE_TOOLS, AdmissionError, AdmitRequest, Client, Verdict
-from mitrity.claude_agent_sdk import FRAMEWORK_VERSION, Governor, governed_options
+from mitrity.claude_agent_sdk import (
+    DEFAULT_EDGE_NAME,
+    FRAMEWORK_VERSION,
+    Governor,
+    governed_options,
+)
 from tests.fake_edge import FakeEdge, allow, deny, held
 
-GATEWAY: dict[str, Any] = {
+EDGE: dict[str, Any] = {
     "type": "stdio",
     "command": "mitrity-edge",
     "args": ["--config", "/etc/mitrity/gateway.yaml"],
@@ -69,15 +74,13 @@ def prompt_input(session_id: str = "sess-1", permission_mode: str = "default") -
 
 
 def governor(client: Client, **kwargs: Any) -> Governor:
-    return Governor(client=client, gateway=cast("Any", GATEWAY), **kwargs)
+    return Governor(client=client, edge=cast("Any", EDGE), **kwargs)
 
 
 def test_options_shape(client: Client) -> None:
-    options = governed_options(
-        client=client, gateway=cast("Any", GATEWAY), permission_mode="default"
-    )
+    options = governed_options(client=client, edge=cast("Any", EDGE), permission_mode="default")
     assert isinstance(options, ClaudeAgentOptions)
-    assert options.mcp_servers == {"mitrity": GATEWAY}
+    assert options.mcp_servers == {"mitrity": EDGE}
     assert options.strict_mcp_config is True
     assert options.setting_sources == []
     assert options.permission_mode == "default"
@@ -98,7 +101,7 @@ def test_developer_hooks_are_kept_after_ours(client: Client) -> None:
 
     options = governed_options(
         client=client,
-        gateway=cast("Any", GATEWAY),
+        edge=cast("Any", EDGE),
         hooks={"PreToolUse": [HookMatcher(matcher="Bash", hooks=[theirs])]},
     )
     matchers = (options.hooks or {})["PreToolUse"]
@@ -338,7 +341,17 @@ def test_c12_tools_option_removes_tools_from_both_lists(client: Client) -> None:
     assert attestation.unhooked_exec_tools == ()
 
 
-def test_no_gateway_means_every_server_is_other(client: Client) -> None:
+def test_edge_entry_is_named_mitrity_unless_edge_name_says_otherwise(client: Client) -> None:
+    assert DEFAULT_EDGE_NAME == "mitrity"
+    other = {"type": "http", "url": "https://example.com"}
+    gov = governor(client, edge_name="governed")
+    assert gov.edge_name == "governed"
+    options = gov.options(mcp_servers={"governed": other, "tools": other})
+    assert options.mcp_servers == {"governed": EDGE, "tools": other}
+    assert gov.attestation().other_mcp_servers == ("tools",)
+
+
+def test_no_edge_means_every_server_is_other(client: Client) -> None:
     gov = Governor(client=client)
     options = gov.options(mcp_servers={"tools": {"type": "http", "url": "https://example.com"}})
     assert options.mcp_servers == {"tools": {"type": "http", "url": "https://example.com"}}

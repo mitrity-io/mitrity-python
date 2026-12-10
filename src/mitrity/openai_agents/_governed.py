@@ -210,13 +210,13 @@ class OpenAIAgentsGovernor:
         client: Client | None = None,
         session_id: str | None = None,
         cwd: str | None = None,
-        gateway: MCPServer | str | None = None,
+        edge: MCPServer | str | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
         self._client = client if client is not None else Client()
         self._session_id = session_id
         self._cwd = cwd
-        self._gateway = gateway
+        self._edge = edge
         self._logger = logger or logging.getLogger("mitrity.openai_agents")
         self._hooked: list[str] = []
         self._unhooked: list[str] = []
@@ -269,13 +269,13 @@ class OpenAIAgentsGovernor:
             if name not in self._other_mcp:
                 self._other_mcp.append(name)
 
-    def is_gateway(self, server: MCPServer) -> bool:
-        """Whether ``server`` is the MITRITY gateway (the instance or name given as ``gateway``)."""
-        if self._gateway is None:
+    def is_edge(self, server: MCPServer) -> bool:
+        """Whether ``server`` is the MITRITY edge (the instance or name given as ``edge``)."""
+        if self._edge is None:
             return False
-        if isinstance(self._gateway, str):
-            return server.name == self._gateway
-        return server is self._gateway
+        if isinstance(self._edge, str):
+            return server.name == self._edge
+        return server is self._edge
 
     # ---------------------------------------------------------------- verdicts
 
@@ -1000,14 +1000,14 @@ def govern_tools(
     client: Client | None = None,
     session_id: str | None = None,
     cwd: str | None = None,
-    gateway: MCPServer | str | None = None,
+    edge: MCPServer | str | None = None,
     governor: OpenAIAgentsGovernor | None = None,
 ) -> list[Tool]:
     """Wrap every tool the adapter can judge; pass the rest through and attest them as unhooked."""
     shared = (
         governor
         if governor is not None
-        else OpenAIAgentsGovernor(client=client, session_id=session_id, cwd=cwd, gateway=gateway)
+        else OpenAIAgentsGovernor(client=client, session_id=session_id, cwd=cwd, edge=edge)
     )
     out: list[Tool] = []
     for tool in tools:
@@ -1042,7 +1042,7 @@ def govern(
     client: Client | None = None,
     session_id: str | None = None,
     cwd: str | None = None,
-    gateway: MCPServer | str | None = None,
+    edge: MCPServer | str | None = None,
     governor: OpenAIAgentsGovernor | None = None,
 ) -> Agent[Any]:
     """A clone of ``agent`` whose tools are admitted by the MITRITY edge before they run.
@@ -1052,13 +1052,13 @@ def govern(
     cycle (a specialist handing back to the triage agent) or a diamond
     terminates on one clone per agent. A ``Handoff`` object is left as is.
     An agent ``govern`` already cloned is returned as it is. MCP servers on
-    the agent are not touched: the MITRITY gateway governs its own tools,
+    the agent are not touched: the MITRITY edge governs its own tools,
     every other server is attested as an ungoverned path.
     """
     shared = (
         governor
         if governor is not None
-        else OpenAIAgentsGovernor(client=client, session_id=session_id, cwd=cwd, gateway=gateway)
+        else OpenAIAgentsGovernor(client=client, session_id=session_id, cwd=cwd, edge=edge)
     )
     return _govern_agent(agent, shared, {})
 
@@ -1076,7 +1076,7 @@ def _govern_agent(
         return agent
     tools = govern_tools(agent.tools, governor=governor)
     for server in agent.mcp_servers:
-        if not governor.is_gateway(server):
+        if not governor.is_edge(server):
             governor.register_mcp_server(server.name)
     clone = agent.clone(tools=tools, handoffs=[])
     setattr(clone, _GOVERNED_MARKER, True)
