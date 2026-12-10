@@ -46,6 +46,10 @@ ADAPTER_VERSION = mitrity.__version__
 FRAMEWORK_VERSION: str | None = getattr(claude_agent_sdk, "__version__", None)
 
 DEFAULT_EDGE_NAME = "mitrity"
+# The names these arguments had before 0.3.0. There is no alias: an old name
+# passed to governed_options() would otherwise land in the overrides, so it is
+# refused with the new name instead.
+_RENAMED_ARGUMENTS = {"gateway": "edge", "gateway_name": "edge_name"}
 ALL_SETTING_SOURCES: tuple[str, ...] = ("user", "project", "local")
 
 _ADMITTED_MEMORY = 4096
@@ -140,6 +144,10 @@ class Governor:
             raise RuntimeError(
                 "Governor.options() builds one options object; create a new Governor"
             )
+
+        for old, renamed in _RENAMED_ARGUMENTS.items():
+            if old in overrides:
+                raise TypeError(f"MITRITY: the argument {old}= is now {renamed}=")
 
         raw_servers = overrides.pop("mcp_servers", None)
         if raw_servers is not None and not isinstance(raw_servers, Mapping):

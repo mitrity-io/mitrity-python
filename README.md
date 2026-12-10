@@ -86,8 +86,8 @@ What `governed_options()` does:
 - Pins `mcp_servers` to the edge entry (plus anything you add, which is
   reported as ungoverned), sets `strict_mcp_config=True` and
   `setting_sources=[]` unless you override them. The edge entry is named
-  `mitrity` (`edge_name=` changes it), so its tools reach the model as
-  `mcp__mitrity__<tool>`.
+  `mitrity` (`edge_name=` changes it), and its tools reach the model as
+  `mcp__<edge_name>__<tool>`, by default `mcp__mitrity__<tool>`.
 - Attests the runtime's posture (`POST /v1/attest`) on the first prompt of
   each session: which tools are hooked, which are not, other MCP servers,
   permission mode, sandbox settings. The Python SDK has no `SessionStart`

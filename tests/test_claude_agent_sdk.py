@@ -351,6 +351,15 @@ def test_edge_entry_is_named_mitrity_unless_edge_name_says_otherwise(client: Cli
     assert gov.attestation().other_mcp_servers == ("tools",)
 
 
+def test_argument_names_from_before_0_3_0_are_refused(client: Client) -> None:
+    with pytest.raises(TypeError, match="gateway= is now edge="):
+        governed_options(client=client, gateway=cast("Any", EDGE))
+    with pytest.raises(TypeError, match="gateway_name= is now edge_name="):
+        governed_options(client=client, edge=cast("Any", EDGE), gateway_name="mitrity")
+    with pytest.raises(TypeError):
+        Governor(client=client, gateway=cast("Any", EDGE))  # type: ignore[call-arg]
+
+
 def test_no_edge_means_every_server_is_other(client: Client) -> None:
     gov = Governor(client=client)
     options = gov.options(mcp_servers={"tools": {"type": "http", "url": "https://example.com"}})

@@ -17,7 +17,8 @@ tag needs a dated `## [X.Y.Z] - YYYY-MM-DD` section (see RELEASING.md).
   `gateway_name=` -> `edge_name=` (the argument and the `Governor` property),
   `DEFAULT_GATEWAY_NAME` -> `DEFAULT_EDGE_NAME`. `mitrity.openai_agents`:
   `gateway=` -> `edge=` (on `govern()`, `govern_tools()` and
-  `OpenAIAgentsGovernor`), `OpenAIAgentsGovernor.is_gateway()` -> `is_edge()`.
+  `OpenAIAgentsGovernor`), `OpenAIAgentsGovernor.is_gateway()` -> `is_edge()`. Passing an old
+  argument name raises a `TypeError`.
 - The MCP server name stays `"mitrity"`, so every tool name
   (`mcp__mitrity__<tool>`) and every allow-list that names one are unchanged.
 - The README, `SECURITY.md`, the docstrings and the `Contract` project URL link
