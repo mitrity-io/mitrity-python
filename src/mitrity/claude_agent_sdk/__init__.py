@@ -4,7 +4,7 @@ Requires the ``claude-agent-sdk`` extra: ``pip install "mitrity[claude-agent-sdk
 """
 
 from ._governor import (
-    DEFAULT_GATEWAY_NAME,
+    DEFAULT_EDGE_NAME,
     FRAMEWORK,
     FRAMEWORK_VERSION,
     SURFACE,
@@ -14,7 +14,7 @@ from ._governor import (
 )
 
 __all__ = [
-    "DEFAULT_GATEWAY_NAME",
+    "DEFAULT_EDGE_NAME",
     "FRAMEWORK",
     "FRAMEWORK_VERSION",
     "SURFACE",

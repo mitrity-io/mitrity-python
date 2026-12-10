@@ -1,7 +1,7 @@
 """Governed options for the Claude Agent SDK.
 
 The SDK's built-in tools (``Bash``, ``Write``, ``Edit``, ``WebFetch``, ...) never
-produce an MCP call, so the MITRITY gateway never sees them. This module is
+produce an MCP call, so the MITRITY edge never sees them. This module is
 what does: a ``PreToolUse`` hook that admits each call through the co-located
 edge's admission API before the SDK runs it, a ``PostToolUse`` hook that keeps
 the coverage claim honest, and an attestation of the runtime's posture sent at
@@ -45,7 +45,11 @@ FRAMEWORK = "claude-agent-sdk"
 ADAPTER_VERSION = mitrity.__version__
 FRAMEWORK_VERSION: str | None = getattr(claude_agent_sdk, "__version__", None)
 
-DEFAULT_GATEWAY_NAME = "mitrity"
+DEFAULT_EDGE_NAME = "mitrity"
+# The names these arguments had before 0.3.0. There is no alias: an old name
+# passed to governed_options() would otherwise land in the overrides, so it is
+# refused with the new name instead.
+_RENAMED_ARGUMENTS = {"gateway": "edge", "gateway_name": "edge_name"}
 ALL_SETTING_SOURCES: tuple[str, ...] = ("user", "project", "local")
 
 _ADMITTED_MEMORY = 4096
@@ -100,14 +104,14 @@ class Governor:
         self,
         *,
         client: Client | None = None,
-        gateway: McpServerConfig | None = None,
-        gateway_name: str = DEFAULT_GATEWAY_NAME,
+        edge: McpServerConfig | None = None,
+        edge_name: str = DEFAULT_EDGE_NAME,
         hooked_tools: Sequence[str] | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
         self._client = client if client is not None else Client()
-        self._gateway = gateway
-        self._gateway_name = gateway_name
+        self._edge = edge
+        self._edge_name = edge_name
         self._requested_hooks = list(hooked_tools) if hooked_tools is not None else None
         self._logger = logger or logging.getLogger("mitrity.claude_agent_sdk")
         self._coverage: _Coverage | None = None
@@ -122,8 +126,8 @@ class Governor:
         return self._client
 
     @property
-    def gateway_name(self) -> str:
-        return self._gateway_name
+    def edge_name(self) -> str:
+        return self._edge_name
 
     # ---------------------------------------------------------------- options
 
@@ -132,7 +136,7 @@ class Governor:
 
         Every override is a ``ClaudeAgentOptions`` field and is passed through
         unchanged, except the ones governance has an opinion about:
-        ``mcp_servers`` (merged with the gateway entry), ``hooks`` (ours run
+        ``mcp_servers`` (merged with the edge entry), ``hooks`` (ours run
         first; a deny from any hook wins), ``strict_mcp_config`` (default
         ``True``) and ``setting_sources`` (default ``[]``).
         """
@@ -141,6 +145,10 @@ class Governor:
                 "Governor.options() builds one options object; create a new Governor"
             )
 
+        for old, renamed in _RENAMED_ARGUMENTS.items():
+            if old in overrides:
+                raise TypeError(f"MITRITY: the argument {old}= is now {renamed}=")
+
         raw_servers = overrides.pop("mcp_servers", None)
         if raw_servers is not None and not isinstance(raw_servers, Mapping):
             raise TypeError(
@@ -148,14 +156,14 @@ class Governor:
                 "a config file path cannot be enumerated"
             )
         mcp_servers: dict[str, Any] = dict(raw_servers or {})
-        if self._gateway is not None:
-            # The gateway entry owns its name: an override under the same name
+        if self._edge is not None:
+            # The edge entry owns its name: an override under the same name
             # would silently replace the governed entrance with something else.
             mcp_servers = {
-                self._gateway_name: self._gateway,
-                **{name: cfg for name, cfg in mcp_servers.items() if name != self._gateway_name},
+                self._edge_name: self._edge,
+                **{name: cfg for name, cfg in mcp_servers.items() if name != self._edge_name},
             }
-        governed_name = self._gateway_name if self._gateway is not None else None
+        governed_name = self._edge_name if self._edge is not None else None
         other = sorted(name for name in mcp_servers if name != governed_name)
 
         strict = bool(overrides.setdefault("strict_mcp_config", True))
@@ -334,7 +342,7 @@ class Governor:
             if not tool_name:
                 return _deny("MITRITY blocked this action: the hook payload carried no tool_name")
             if tool_name.startswith("mcp__"):
-                # An MCP tool is the gateway's call to judge (or another server's
+                # An MCP tool is the edge's call to judge (or another server's
                 # ungoverned one, already attested); never admitted twice.
                 return _allow()
             raw_input = data.get("tool_input")
@@ -496,20 +504,18 @@ def _optional_bool(value: Any) -> bool | None:
 def governed_options(
     *,
     client: Client | None = None,
-    gateway: McpServerConfig | None = None,
-    gateway_name: str = DEFAULT_GATEWAY_NAME,
+    edge: McpServerConfig | None = None,
+    edge_name: str = DEFAULT_EDGE_NAME,
     hooked_tools: Sequence[str] | None = None,
     **overrides: Any,
 ) -> ClaudeAgentOptions:
     """``ClaudeAgentOptions`` whose built-in tools are admitted by the MITRITY edge.
 
-    ``gateway`` is the co-located gateway's MCP server config (usually a stdio
-    entry); it becomes ``mcp_servers[gateway_name]`` and the only governed MCP
+    ``edge`` is the co-located edge's MCP server config (usually a stdio
+    entry); it becomes ``mcp_servers[edge_name]`` and the only governed MCP
     path. ``hooked_tools`` narrows the admitted built-ins (default: every
     execution-capable tool); anything left out is attested as unhooked.
     ``overrides`` are ordinary ``ClaudeAgentOptions`` fields.
     """
-    governor = Governor(
-        client=client, gateway=gateway, gateway_name=gateway_name, hooked_tools=hooked_tools
-    )
+    governor = Governor(client=client, edge=edge, edge_name=edge_name, hooked_tools=hooked_tools)
     return governor.options(**overrides)

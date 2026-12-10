@@ -504,9 +504,20 @@ class NamedServer(MCPServer):
         raise NotImplementedError
 
 
+def test_is_edge_matches_the_instance_or_the_name(client: Client) -> None:
+    mitrity_server = NamedServer("mitrity")
+    other = NamedServer("github")
+    by_instance = OpenAIAgentsGovernor(client=client, edge=mitrity_server)
+    assert by_instance.is_edge(mitrity_server)
+    assert not by_instance.is_edge(NamedServer("mitrity"))
+    by_name = OpenAIAgentsGovernor(client=client, edge="mitrity")
+    assert by_name.is_edge(NamedServer("mitrity")) and not by_name.is_edge(other)
+    assert not OpenAIAgentsGovernor(client=client).is_edge(mitrity_server)
+
+
 @pytest.mark.anyio
 async def test_c24_hosted_and_mcp_are_attested(edge: FakeEdge, client: Client) -> None:
-    gateway = NamedServer("mitrity")
+    mitrity_server = NamedServer("mitrity")
     other = NamedServer("github")
     interpreter = CodeInterpreterTool(
         tool_config={"type": "code_interpreter", "container": {"type": "auto"}}
@@ -517,10 +528,10 @@ async def test_c24_hosted_and_mcp_are_attested(edge: FakeEdge, client: Client) -
     agent = Agent(
         name="a",
         tools=[run_command, WebSearchTool(), interpreter, hosted],
-        mcp_servers=[gateway, other],
+        mcp_servers=[mitrity_server, other],
     )
-    governed = govern(agent, client=client, gateway=gateway)
-    assert governed is not agent and governed.mcp_servers == [gateway, other]
+    governed = govern(agent, client=client, edge=mitrity_server)
+    assert governed is not agent and governed.mcp_servers == [mitrity_server, other]
     tool = only([t for t in governed.tools if isinstance(t, FunctionTool)], FunctionTool)
     await run_guardrail(tool, tool_context(tool, {"command": "ls"}))
     attestation = edge.attests()[0].body

@@ -1,10 +1,10 @@
 # mitrity
 
 MITRITY governance adapter for Python agents: Claude Agent SDK, LangChain,
-OpenAI Agents SDK and CrewAI integrations for the MITRITY edge (admission API
-and gateway).
+OpenAI Agents SDK and CrewAI integrations for MITRITY Edge (admission API and
+MCP).
 
-The MITRITY gateway governs what an agent asks it to do over MCP. It cannot
+MITRITY Edge governs what an agent asks it to do over MCP. It cannot
 see what the agent's *framework* does on its own — the Agent SDK's `Bash`,
 `Write`, `Edit` and `WebFetch`, a LangChain `ShellTool`. This package closes
 that gap: every such call is admitted by the co-located edge **before it
@@ -61,7 +61,7 @@ from claude_agent_sdk import query
 from mitrity.claude_agent_sdk import governed_options
 
 options = governed_options(
-    gateway={
+    edge={
         "type": "stdio",
         "command": "mitrity-edge",
         "args": ["--config", "/etc/mitrity/gateway.yaml"],
@@ -83,9 +83,11 @@ What `governed_options()` does:
   the model as `permissionDecision: "deny"` with the policy reason. A hold
   waits for a human (up to `MITRITY_HOOK_HOLD_TIMEOUT`) and is a deny if nobody
   approves.
-- Pins `mcp_servers` to the gateway entry (plus anything you add, which is
+- Pins `mcp_servers` to the edge entry (plus anything you add, which is
   reported as ungoverned), sets `strict_mcp_config=True` and
-  `setting_sources=[]` unless you override them.
+  `setting_sources=[]` unless you override them. The edge entry is named
+  `mitrity` (`edge_name=` changes it), and its tools reach the model as
+  `mcp__<edge_name>__<tool>`, by default `mcp__mitrity__<tool>`.
 - Attests the runtime's posture (`POST /v1/attest`) on the first prompt of
   each session: which tools are hooked, which are not, other MCP servers,
   permission mode, sandbox settings. The Python SDK has no `SessionStart`
@@ -98,7 +100,7 @@ For statistics or the attestation object, build the `Governor` yourself:
 ```python
 from mitrity.claude_agent_sdk import Governor
 
-governor = Governor(gateway=gateway_config)
+governor = Governor(edge=edge_config)
 options = governor.options(allowed_tools=["Bash"])
 ...
 print(governor.stats)  # admitted / allowed / denied / held / unreachable / routed
@@ -111,8 +113,8 @@ When the agent's policy sets `builtin_exec_routing: governed_shell`, an
 allowed `Bash` comes back with `updated_input` rewriting the command to
 `mitrity-hook exec <ticket>`. The adapter emits it as `updatedInput` with an
 explicit allow, and the framework runs the relay instead of the model's
-command; the gateway executes the judged bytes in its own sandbox. This needs
-the `mitrity-hook` binary on `PATH` and a gateway with `exec.enabled: true`.
+command; the edge executes the judged bytes in its own sandbox. This needs
+the `mitrity-hook` binary on `PATH` and an edge with `exec.enabled: true`.
 
 ### Two approval records per hold
 
@@ -203,8 +205,8 @@ executor or editor reuses it only for that exact input, and an execution
 whose input differs from what the edge judged raises `MitrityDenied` rather
 than running under that decision.
 
-MCP servers on the agent are not touched. Pass the MITRITY gateway server as
-`gateway=` so it is not reported as ungoverned; every other server is. The
+MCP servers on the agent are not touched. Pass the MITRITY edge's MCP server as
+`edge=` so it is not reported as ungoverned; every other server is. The
 session id is, in order: the `session_id` you pass, `RunConfig.group_id`, or
 one id per process. Handoff targets given as `Agent` objects are governed
 too, once each — a specialist handing back to the triage agent, or two paths

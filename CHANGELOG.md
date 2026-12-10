@@ -8,8 +8,19 @@ tag needs a dated `## [X.Y.Z] - YYYY-MM-DD` section (see RELEASING.md).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
 ### Changed
 
+- **Breaking:** the arguments that name the edge are renamed, with no alias for
+  the old names. `mitrity.claude_agent_sdk`: `gateway=` -> `edge=`,
+  `gateway_name=` -> `edge_name=` (the argument and the `Governor` property),
+  `DEFAULT_GATEWAY_NAME` -> `DEFAULT_EDGE_NAME`. `mitrity.openai_agents`:
+  `gateway=` -> `edge=` (on `govern()`, `govern_tools()` and
+  `OpenAIAgentsGovernor`), `OpenAIAgentsGovernor.is_gateway()` -> `is_edge()`. Passing an old
+  argument name raises a `TypeError`.
+- The MCP server name stays `"mitrity"`, so every tool name
+  (`mcp__mitrity__<tool>`) and every allow-list that names one are unchanged.
 - The README, `SECURITY.md`, the docstrings and the `Contract` project URL link
   to the public adapter contract and admission API pages
   (https://mitrity.com/docs/integrations/adapters and
@@ -42,5 +53,6 @@ The first published version. It carries the four adapters and the wire client.
   call first, and returns CrewAI's `ToolFailure` with the edge's reason on a deny.
 - Conformance tests `C1`–`C20` against an in-process fake edge.
 
-[Unreleased]: https://github.com/mitrity-io/mitrity-python/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/mitrity-io/mitrity-python/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mitrity-io/mitrity-python/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/mitrity-io/mitrity-python/releases/tag/v0.2.0
