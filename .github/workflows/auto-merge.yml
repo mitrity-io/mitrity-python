@@ -10,8 +10,8 @@ name: Auto-merge Gate
 # workflow and merges with the head SHA pinned, so a merge can only happen for
 # the exact commit whose reviews it verified. It refuses PRs that change the
 # workflow or reviewer-instruction surface (.github/, .claude/, CLAUDE.md,
-# .mcp.json, action.yml): those are merged by hand. Dependabot PRs are left
-# to dependency-review.yml.
+# .mcp.json, action.yml): those are merged by hand. Dependabot PRs are never
+# merged by the gate: every one is merged by hand.
 #
 # Both review agents post as github-actions[bot], so GitHub's own review
 # decision only reflects whichever agent reviewed last; the gate script checks
